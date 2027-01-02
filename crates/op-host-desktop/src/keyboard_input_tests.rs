@@ -26,6 +26,7 @@ fn payload(
         text: text.map(str::to_string),
         html: html.map(str::to_string),
         image,
+        nodes: None,
     }
 }
 
@@ -390,6 +391,46 @@ fn internal_node_clipboard_remains_the_canvas_fallback() {
         app.host.editor_state().selected_node(),
         Some(PenNode::Image(_))
     ));
+}
+
+#[test]
+fn canvas_op_nodes_paste_beats_leftover_image() {
+    let mut app = DesktopApp::new(None);
+    seed_internal_clipboard(&mut app);
+    let nodes = app.host.editor_state().clipboard.clone();
+    app.host.editor_state_mut().clipboard.clear();
+
+    let mut payload = payload(None, None, Some(image(400, 200)));
+    payload.nodes = Some(nodes);
+    assert!(app.handle_paste_payload(payload));
+
+    let state = app.host.editor_state();
+    assert_eq!(state.active_children().len(), 2);
+    assert!(!matches!(state.selected_node(), Some(PenNode::Image(_))));
+}
+
+#[test]
+fn canvas_copy_json_round_trip_preserves_nested_children() {
+    let mut app = DesktopApp::new(None);
+    let state = app.host.editor_state_mut();
+    state.set_single_selection(op_editor_core::NodeId::new("n10"));
+    assert!(state.copy_selected());
+    let original = state.clipboard[0].clone();
+    let original_children = original.children().map(|c| c.len()).unwrap_or(0);
+    let json = serde_json::to_vec(&state.clipboard).expect("json");
+    let restored: Vec<PenNode> = serde_json::from_slice(&json).expect("decode");
+    app.host.editor_state_mut().clipboard.clear();
+    app.host.editor_state_mut().clear_selection();
+
+    assert!(app.paste_op_nodes(restored));
+
+    let state = app.host.editor_state();
+    let pasted = state.selected_node().expect("pasted node");
+    assert_ne!(pasted.id_str(), original.id_str());
+    assert_eq!(
+        pasted.children().map(|c| c.len()).unwrap_or(0),
+        original_children
+    );
 }
 
 #[test]

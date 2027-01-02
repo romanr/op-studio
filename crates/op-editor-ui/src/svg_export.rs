@@ -13,8 +13,12 @@ mod composite_tests;
 mod image_metadata;
 #[path = "svg_export_rect.rs"]
 mod rect;
+#[path = "svg_export_selection.rs"]
+mod selection;
 mod text_anchor;
 mod transform;
+
+pub use selection::{selection_roots, serialize_selection_svg};
 
 use rect::{emit_rect, emit_rect_fill, emit_rect_stroke_overlay, emit_widget_frame_background};
 use transform::{

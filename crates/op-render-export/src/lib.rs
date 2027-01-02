@@ -302,6 +302,39 @@ pub fn render_node_on_page_raster_bytes(
     )
 }
 
+/// Raster-export the selected nodes cropped to their union painted bounds.
+///
+/// Descendants of another selected id are skipped so a parent+child
+/// selection is not painted twice.
+pub fn render_selection_raster_bytes(
+    scene: &LayoutScene,
+    node_ids: &[&str],
+    format: RasterFormat,
+    scale: f32,
+) -> Result<Vec<u8>, ExportError> {
+    let page = scene.active_page().ok_or(ExportError::NoActivePage)?;
+    let roots = op_editor_ui::svg_export::selection_roots(page, node_ids);
+    if roots.is_empty() {
+        return Err(ExportError::NothingToExport);
+    }
+    let mut acc = BoundsAcc::new();
+    let mut nodes = Vec::with_capacity(roots.len());
+    for id in &roots {
+        let node = page
+            .find(id)
+            .ok_or_else(|| ExportError::NodeNotFoundOnActivePage {
+                node_id: (*id).to_string(),
+            })?;
+        if node.hidden {
+            continue;
+        }
+        collect_bounds(node, glam::Affine2::IDENTITY, &mut acc);
+        nodes.push(node.clone());
+    }
+    let bounds = acc.into_rect().ok_or(ExportError::NothingToExport)?;
+    render_nodes_raster_bytes(bounds, &nodes, format, scale, MARGIN)
+}
+
 /// Render a slice of scene nodes cropped to `bounds` (with doc-px `margin`)
 /// through the shared headless `wgpu` rasterizer and pure-Rust encoder.
 pub fn render_nodes_raster_bytes(

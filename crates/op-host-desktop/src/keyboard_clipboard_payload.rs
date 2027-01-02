@@ -1,11 +1,13 @@
 //! Injectable system-clipboard snapshot used by desktop paste routing.
 
 /// Every clipboard flavor relevant to Cmd/Ctrl+V.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct ClipboardPayload {
     pub(crate) text: Option<String>,
     pub(crate) html: Option<String>,
     pub(crate) image: Option<crate::clipboard::ClipboardImage>,
+    /// Native OP Studio node payload from the private pasteboard UTI.
+    pub(crate) nodes: Option<Vec<jian_ops_schema::node::PenNode>>,
 }
 
 impl ClipboardPayload {
@@ -26,6 +28,13 @@ impl ClipboardPayload {
     }
 
     pub(super) fn read_canvas_system() -> Self {
+        #[cfg(target_os = "macos")]
+        if let Some(nodes) = crate::clipboard_macos::read_nodes() {
+            return Self {
+                nodes: Some(nodes),
+                ..Self::default()
+            };
+        }
         let (html, image) = crate::clipboard::read_canvas_paste();
         Self {
             html,

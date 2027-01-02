@@ -25,6 +25,9 @@ mod chat_acp;
 mod chat_attachment;
 mod chat_session;
 mod clipboard;
+mod clipboard_canvas;
+#[cfg(target_os = "macos")]
+mod clipboard_macos;
 mod codegen_export;
 mod codegen_input;
 mod codegen_session;
@@ -63,6 +66,7 @@ mod image_panel_host;
 mod image_search_session;
 mod ime_window;
 mod keyboard_chat_tabs;
+mod keyboard_clipboard_cmd;
 mod keyboard_clipboard_payload;
 mod keyboard_input;
 mod keyboard_input_arrows;
